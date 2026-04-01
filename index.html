@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ImmoRhin — Simulateur de Rentabilité Locative</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --orange:#C8621A; --orange-light:#E07820; --orange-dark:#A04F12;
+  --orange-pale:#F5E6D8; --orange-muted:rgba(200,98,26,0.12);
+  --bg:#FAF7F2; --bg2:#F2EDE5; --card:#FFFFFF;
+  --text:#2A2018; --text2:#6B5B4E; --text3:#A08070; --border:#E8DDD3;
+  --green:#2D7D46; --red:#C0392B; --blue:#1A5FA0; --purple:#6B3FA0;
+  --teal:#0E7490; --shadow:0 2px 16px rgba(42,24,8,0.08); --radius:14px; --radius-sm:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+
+/* HEADER */
+header{background:var(--card);border-bottom:2px solid var(--orange);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(200,98,26,0.10)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-text{font-size:18px;font-weight:700;color:var(--orange)}
+.logo-sub{font-size:10px;color:var(--text3);font-weight:400;margin-top:-2px}
+.header-actions{display:flex;gap:8px;align-items:center}
+
+/* LAYOUT */
+.app{display:grid;grid-template-columns:400px 1fr;min-height:calc(100vh - 60px)}
+
+/* SIDEBAR */
+.sidebar{background:var(--card);border-right:1px solid var(--border);overflow-y:auto;height:calc(100vh - 60px);position:sticky;top:60px}
+.sidebar-section{border-bottom:1px solid var(--border)}
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;cursor:pointer;user-select:none;background:var(--bg);transition:background .15s}
+.sec-hdr:hover,.sec-hdr.open{background:var(--orange-muted)}
+.sec-title{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--orange-dark)}
+.chevron{font-size:10px;color:var(--text3);transition:transform .2s}
+.sec-hdr.open .chevron{transform:rotate(180deg)}
+.sec-body{padding:14px 16px;display:none;background:var(--card)}
+.sec-body.open{display:block}
+
+/* FIELDS */
+.field{margin-bottom:11px}
+.field:last-child{margin-bottom:0}
+.field label{display:block;font-size:10.5px;font-weight:700;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.field label .hint{font-weight:400;text-transform:none;letter-spacing:0;color:var(--text3);font-size:10px;margin-left:3px}
+.iw{display:flex;align-items:center;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);transition:border-color .15s;overflow:hidden}
+.iw:focus-within{border-color:var(--orange);background:#fff}
+.iw input,.iw select{flex:1;border:none;background:transparent;padding:7px 9px;font-family:'DM Mono',monospace;font-size:12.5px;color:var(--text);outline:none;width:100%;min-width:0}
+.iw select{font-family:'Sora',sans-serif;font-size:11.5px}
+.iw input[type=number]{-moz-appearance:textfield}
+.addon{padding:7px 9px;font-size:11px;color:var(--text3);background:var(--bg2);border-left:1px solid var(--border);font-weight:600;white-space:nowrap}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+input[type=range]{width:100%;height:4px;accent-color:var(--orange);cursor:pointer;margin-top:4px}
+.switch-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0}
+.sw-label{font-size:11.5px;color:var(--text2);font-weight:500}
+.sw{position:relative;width:34px;height:18px}
+.sw input{opacity:0;width:0;height:0}
+.sw-sl{position:absolute;inset:0;background:var(--border);border-radius:20px;cursor:pointer;transition:background .2s}
+.sw-sl::before{content:'';position:absolute;width:12px;height:12px;left:3px;top:3px;background:white;border-radius:50%;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw input:checked+.sw-sl{background:var(--orange)}
+.sw input:checked+.sw-sl::before{transform:translateX(16px)}
+.calc-badge{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;background:var(--orange-muted);color:var(--orange-dark);border-radius:20px;padding:1px 7px;font-weight:600;margin-left:5px}
+.sub-sec{border:1px solid var(--border);border-radius:var(--radius-sm);margin-top:8px;overflow:hidden}
+.sub-hdr{padding:7px 11px;cursor:pointer;font-size:10.5px;font-weight:700;color:var(--text2);background:var(--bg2);display:flex;justify-content:space-between;align-items:center;user-select:none}
+.sub-body{padding:11px;display:none}
+.sub-body.open{display:block}
+.sticky-top{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--border);padding:8px 16px;display:flex;align-items:center;gap:12px;font-size:11.5px;flex-wrap:wrap}
+.st-item{display:flex;flex-direction:column}
+.st-lbl{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text3)}
+.st-val{font-family:'DM Mono',monospace;font-weight:700;font-size:13px;color:var(--text)}
+.st-val.pos{color:var(--green)}
+.st-val.neg{color:var(--red)}
+.st-sep{width:1px;height:24px;background:var(--border)}
+
+/* RESULTS */
+.results{padding:20px 24px;overflow-y:auto}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;position:relative;transition:box-shadow .2s}
+.kpi:hover{box-shadow:var(--shadow)}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--orange)}
+.kpi.green::before{background:var(--green)}
+.kpi.red::before{background:var(--red)}
+.kpi.blue::before{background:var(--blue)}
+.kpi.teal::before{background:var(--teal)}
+.kpi-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);margin-bottom:5px}
+.kpi-val{font-size:20px;font-weight:700;font-family:'DM Mono',monospace;color:var(--text);line-height:1}
+.kpi-val.pos{color:var(--green)}
+.kpi-val.neg{color:var(--red)}
+.kpi-sub{font-size:10px;color:var(--text3);margin-top:3px}
+.res-sec{margin-bottom:22px}
+.res-title{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--text3);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.res-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* SYNTHESE TABLE */
+.synth-wrap{overflow-x:auto;border-radius:var(--radius);box-shadow:var(--shadow)}
+.synth-table{width:100%;border-collapse:collapse;min-width:700px}
+.synth-table thead th{background:var(--text);color:white;padding:9px 12px;font-size:10px;font-weight:600;text-align:center;letter-spacing:.3px;white-space:nowrap}
+.synth-table thead th:first-child{text-align:left;min-width:160px}
+.synth-table td{padding:8px 12px;font-size:11px;text-align:center;font-family:'DM Mono',monospace;border-bottom:1px solid var(--border)}
+.synth-table td:first-child{text-align:left;font-family:'Sora',sans-serif;font-size:10.5px;font-weight:600;white-space:nowrap}
+/* Régimes couleurs */
+.rh-sci td{background:rgba(200,98,26,.09);color:var(--orange-dark);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.7px}
+.rh-sci td:first-child{border-left:3px solid var(--orange)}
+.rh-lmnpr td{background:rgba(26,95,160,.07);color:var(--blue);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.7px}
+.rh-lmnpr td:first-child{border-left:3px solid var(--blue)}
+.rh-lmnpb td{background:rgba(107,63,160,.07);color:var(--purple);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.7px}
+.rh-lmnpb td:first-child{border-left:3px solid var(--purple)}
+.rh-nu td{background:rgba(45,125,70,.07);color:var(--green);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.7px}
+.rh-nu td:first-child{border-left:3px solid var(--green)}
+.rh-numf td{background:rgba(192,57,43,.07);color:var(--red);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.7px}
+.rh-numf td:first-child{border-left:3px solid var(--red)}
+.rh-hold td{background:rgba(14,116,144,.09);color:var(--teal);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.7px}
+.rh-hold td:first-child{border-left:3px solid var(--teal)}
+/* Lignes données */
+.rd-sci td:first-child{border-left:3px solid var(--orange);background:rgba(200,98,26,.03)}
+.rd-lmnpr td:first-child{border-left:3px solid var(--blue);background:rgba(26,95,160,.02)}
+.rd-lmnpb td:first-child{border-left:3px solid var(--purple);background:rgba(107,63,160,.02)}
+.rd-nu td:first-child{border-left:3px solid var(--green);background:rgba(45,125,70,.02)}
+.rd-numf td:first-child{border-left:3px solid var(--red);background:rgba(192,57,43,.02)}
+.rd-hold td:first-child{border-left:3px solid var(--teal);background:rgba(14,116,144,.02)}
+.synth-table tr:hover td{filter:brightness(.97)}
+.v-pos{color:var(--green)!important;font-weight:600}
+.v-neg{color:var(--red)!important;font-weight:600}
+.v-neu{color:var(--text2)}
+.row-label{font-size:9.5px;color:var(--text3);font-weight:400;margin-left:4px}
+
+/* ENRICHISSEMENT */
+.horiz-sel{display:flex;gap:5px;margin-bottom:14px}
+.horiz-btn{padding:4px 13px;border-radius:20px;border:1.5px solid var(--border);background:var(--card);font-family:'Sora',sans-serif;font-size:11px;font-weight:600;cursor:pointer;color:var(--text2);transition:all .15s}
+.horiz-btn.active{background:var(--orange);border-color:var(--orange);color:white}
+.enrich-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.enrich-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center}
+.enrich-card.hl{background:linear-gradient(135deg,var(--orange-pale),#fff);border-color:var(--orange)}
+.enrich-icon{font-size:22px;margin-bottom:6px}
+.enrich-lbl{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);margin-bottom:5px}
+.enrich-val{font-size:22px;font-weight:700;font-family:'DM Mono',monospace}
+.enrich-sub{font-size:10px;color:var(--text3);margin-top:3px}
+
+/* CHARTS */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+.chart-full{grid-column:1/-1}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.chart-title{font-size:11px;font-weight:700;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.4px;display:flex;align-items:center;gap:6px}
+.chart-container{position:relative;height:200px}
+.chart-container.tall{height:260px}
+
+/* TABS DETAIL */
+.regime-tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+.rtab{padding:4px 11px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--card);font-size:10.5px;font-weight:600;cursor:pointer;transition:all .15s;color:var(--text2)}
+.rtab.sci.active{background:var(--orange);border-color:var(--orange);color:white}
+.rtab.lmnpr.active{background:var(--blue);border-color:var(--blue);color:white}
+.rtab.lmnpb.active{background:var(--purple);border-color:var(--purple);color:white}
+.rtab.nu.active{background:var(--green);border-color:var(--green);color:white}
+.rtab.numf.active{background:var(--red);border-color:var(--red);color:white}
+.rtab.hold.active{background:var(--teal);border-color:var(--teal);color:white}
+
+/* DETAIL TABLE */
+.detail-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.dtable{width:100%;border-collapse:collapse;font-size:10.5px}
+.dtable th{background:var(--text);color:white;padding:7px 9px;font-size:9px;text-transform:uppercase;letter-spacing:.4px;font-weight:600;text-align:right;white-space:nowrap}
+.dtable th:first-child{text-align:center;width:44px}
+.dtable td{padding:6px 9px;text-align:right;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;font-size:10.5px}
+.dtable td:first-child{text-align:center;font-family:'Sora',sans-serif;font-weight:700;color:var(--orange);font-size:11px}
+.dtable tr:nth-child(even) td{background:var(--bg)}
+.dtable tr:hover td{background:var(--orange-muted)}
+
+/* BTNS */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:var(--radius-sm);border:none;font-family:'Sora',sans-serif;font-size:11.5px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--orange);color:white}
+.btn-primary:hover{background:var(--orange-dark)}
+.btn-outline{background:transparent;color:var(--orange);border:1.5px solid var(--orange)}
+.btn-outline:hover{background:var(--orange-muted)}
+.btn-ghost{background:var(--bg2);color:var(--text2)}
+.btn-ghost:hover{background:var(--border)}
+.share-bar{background:var(--orange-muted);border:1px solid var(--orange);border-radius:var(--radius-sm);padding:8px 12px;display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.share-url{flex:1;font-family:'DM Mono',monospace;font-size:10px;color:var(--orange-dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#loader{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999;transition:opacity .3s}
+.loader-logo{font-size:28px;font-weight:700;color:var(--orange);text-align:center}
+.loader-sub{font-size:11px;color:var(--text3);margin-top:4px;text-align:center}
+
+/* Légende PV graph */
+.pv-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:10.5px;margin-top:8px}
+.pv-legend-item{display:flex;align-items:center;gap:5px}
+.pv-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* TOOLTIPS INFO */
+.kpi-info{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:var(--border);color:var(--text3);font-size:9px;font-weight:700;cursor:help;margin-left:4px;flex-shrink:0;position:relative;font-style:normal}
+.kpi-info:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--text);color:#fff;font-size:10px;font-weight:400;padding:7px 10px;border-radius:6px;white-space:normal;width:220px;line-height:1.4;z-index:999;pointer-events:none;font-family:'Sora',sans-serif}
+.kpi-info:hover::before{content:'';position:absolute;bottom:calc(100% + 1px);left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--text);z-index:999}
+.kpi-lbl{display:flex;align-items:center}
+
+@media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto}.kpi-grid{grid-template-columns:1fr 1fr}.charts-grid{grid-template-columns:1fr}.enrich-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div>
+    <div class="loader-logo">ImmoRhin</div>
+    <div class="loader-sub">Chargement du simulateur…</div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">
+    <svg width="32" height="32" viewBox="0 0 80 80" fill="none"><path d="M40 8L8 38H16V68H34V50H46V68H64V38H72L40 8Z" stroke="#C8621A" stroke-width="6" stroke-linejoin="round" fill="none"/><rect x="32" y="50" width="16" height="18" rx="2" stroke="#C8621A" stroke-width="5" fill="none"/></svg>
+    <div><div class="logo-text">ImmoRhin</div><div class="logo-sub">Simulateur de Rentabilité Locative v2</div></div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" onclick="copyShareURL()" id="btnShare">🔗 Partager</button>
+    <button class="btn btn-outline" onclick="resetForm()">↺ Reset</button>
+    <button class="btn btn-primary" onclick="window.print()">⬇ PDF</button>
+  </div>
+</header>
+
+<div class="app">
+
+<!-- ════════════════ SIDEBAR ════════════════ -->
+<aside class="sidebar">
+
+<div class="sticky-top">
+  <div class="st-item"><span class="st-lbl">Invest. total</span><span class="st-val" id="st-total">—</span></div>
+  <div class="st-sep"></div>
+  <div class="st-item"><span class="st-lbl">Renta brute</span><span class="st-val" id="st-brut">—</span></div>
+  <div class="st-sep"></div>
+  <div class="st-item"><span class="st-lbl">Renta nette</span><span class="st-val" id="st-nette">—</span></div>
+  <div class="st-sep"></div>
+  <div class="st-item"><span class="st-lbl">CF croisière</span><span class="st-val pos" id="st-cf">—</span></div>
+</div>
+
+<!-- LE BIEN -->
+<div class="sidebar-section">
+<div class="sec-hdr open" onclick="toggleSec(this)"><div class="sec-title">🏠 Le bien</div><span class="chevron">▼</span></div>
+<div class="sec-body open">
+  <div class="field"><label>Prix FAI</label>
+    <div class="iw"><input type="number" id="prix" value="200000" min="0" oninput="calcul('fa')"></div>
+    <input type="range" id="rangePrix" min="10000" max="1000000" step="1000" value="200000" oninput="g('prix').value=this.value;calcul('fa')">
+  </div>
+  <div class="row2">
+    <div class="field"><label>Frais d'agence</label><div class="iw"><input type="number" id="fa" value="10000" oninput="calcul('fa2')"><span class="addon">€</span></div></div>
+    <div class="field"><label>% FA</label><div class="iw"><input type="number" id="pfa" value="5" min="0" max="20" step="0.1" oninput="calcul('fa')"><span class="addon">%</span></div></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>Notaire <span class="calc-badge">⚡ auto</span></label><div class="iw"><input type="number" id="notaire" value="16000" oninput="calcul()"><span class="addon">€</span></div></div>
+    <div class="field"><label>Durée amor. FA/Notaire <span class="hint">(1 an = immédiat)</span></label><div class="iw"><input type="number" id="dureeAmorFA" value="1" min="1" max="30" oninput="calcul()"><span class="addon">ans</span></div></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>Ratio terrain <span class="hint">(non amort.)</span></label><div class="iw"><input type="number" id="ratioTerrain" value="15" min="5" max="50" step="1" oninput="calcul()"><span class="addon">%</span></div></div>
+    <div class="field"><label>Durée amort. bien</label><div class="iw"><input type="number" id="dureeAmorBien" value="25" min="10" max="50" oninput="calcul()"><span class="addon">ans</span></div></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>Superficie</label><div class="iw"><input type="number" id="superficie" value="50" min="5" oninput="calcul('superficie')"><span class="addon">m²</span></div></div>
+    <div class="field"><label>Meubles <span class="hint">(10 ans)</span></label><div class="iw"><input type="number" id="meubles" value="5000" oninput="calcul()"><span class="addon">€</span></div></div>
+  </div>
+
+  <div class="sub-sec">
+    <div class="sub-hdr" onclick="toggleSub(this)">🔨 Travaux détaillés <small id="lblTravaux">(0 €)</small><span>▶</span></div>
+    <div class="sub-body">
+      <div class="row2">
+        <div class="field"><label>Travaux généraux</label><div class="iw"><input type="number" id="travaux" value="0" oninput="calcul()"><span class="addon">€</span></div></div>
+        <div class="field"><label>Durée amor.</label><div class="iw"><input type="number" id="DAtravaux" value="18" oninput="calcul()"><span class="addon">ans</span></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Toiture</label><div class="iw"><input type="number" id="montantToiture" value="0" oninput="calcul()"><span class="addon">€</span></div></div>
+        <div class="field"><label>Durée amor.</label><div class="iw"><input type="number" id="DAToiture" value="25" oninput="calcul()"><span class="addon">ans</span></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Élec. / plomberie</label><div class="iw"><input type="number" id="montantElec" value="0" oninput="calcul()"><span class="addon">€</span></div></div>
+        <div class="field"><label>Durée amor.</label><div class="iw"><input type="number" id="DAElec" value="25" oninput="calcul()"><span class="addon">ans</span></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Étanchéité</label><div class="iw"><input type="number" id="montantEtancheite" value="0" oninput="calcul()"><span class="addon">€</span></div></div>
+        <div class="field"><label>Durée amor.</label><div class="iw"><input type="number" id="DAEtancheite" value="15" oninput="calcul()"><span class="addon">ans</span></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Agencement intérieur</label><div class="iw"><input type="number" id="montantInterieur" value="0" oninput="calcul()"><span class="addon">€</span></div></div>
+        <div class="field"><label>Durée amor.</label><div class="iw"><input type="number" id="DAInterieur" value="15" oninput="calcul()"><span class="addon">ans</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row2" style="margin-top:10px">
+    <div class="field"><label>Prix de revente estimé</label><div class="iw"><input type="number" id="prixRevente" value="220000" oninput="calcul('revente')"><span class="addon">€</span></div></div>
+    <div class="field"><label>Revalorisation bien/an</label><div class="iw"><input type="number" id="revaloBien" value="1" step="0.1" oninput="calcul()"><span class="addon">%</span></div></div>
+  </div>
+</div></div>
+
+<!-- REVENUS & CHARGES -->
+<div class="sidebar-section">
+<div class="sec-hdr" onclick="toggleSec(this)"><div class="sec-title">📊 Revenus & Charges</div><span class="chevron">▼</span></div>
+<div class="sec-body">
+  <div class="row2">
+    <div class="field"><label>Loyer mensuel HC</label><div class="iw"><input type="number" id="loyerM" value="800" oninput="syncLoyer('M')"><span class="addon">€</span></div></div>
+    <div class="field"><label>Loyer annuel HC</label><div class="iw"><input type="number" id="loyerA" value="9600" oninput="syncLoyer('A')"><span class="addon">€</span></div></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>Revalorisation loyer</label><div class="iw"><input type="number" id="augmentLoyer" value="1" step="0.1" oninput="calcul()"><span class="addon">%/an</span></div></div>
+    <div class="field"><label>Vacance locative</label><div class="iw"><input type="number" id="vacance" value="0" min="0" max="12" oninput="calcul()"><span class="addon">mois/an</span></div></div>
+  </div>
+  <div class="field"><label>Différé de loyer <span class="hint">(travaux)</span></label>
+    <div class="iw"><input type="number" id="difLoyer" value="0" min="0" oninput="calcul()"><span class="addon">mois</span></div>
+  </div>
+  <hr style="border:none;border-top:1px solid var(--border);margin:10px 0">
+  <div class="row2">
+    <div class="field"><label>Copropriété</label><div class="iw"><input type="number" id="copro" value="0" oninput="calcul()"><span class="addon">€/m</span></div></div>
+    <div class="field"><label>Assurance PNO</label><div class="iw"><input type="number" id="pno" value="25" oninput="calcul()"><span class="addon">€/m</span></div></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>Taxe foncière</label><div class="iw"><input type="number" id="tf" value="50" oninput="calcul()"><span class="addon">€/m</span></div></div>
+    <div class="field"><label>CFE</label><div class="iw"><input type="number" id="cfe" value="25" oninput="calcul()"><span class="addon">€/m</span></div></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>Comptabilité</label><div class="iw"><input type="number" id="compta" value="100" oninput="calcul()"><span class="addon">€/m</span></div></div>
+    <div class="field"><label>Gestion locative</label><div class="iw"><input type="number" id="gestion" value="0" oninput="calcul()"><span class="addon">€/m</span></div></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>Frais bancaires</label><div class="iw"><input type="number" id="fraisBanque" value="7" oninput="calcul()"><span class="addon">€/m</span></div></div>
+    <div class="field"><label>Charges diverses</label><div class="iw"><input type="number" id="divers" value="20" oninput="calcul()"><span class="addon">€/m</span></div></div>
+  </div>
+  <div class="switch-row">
+    <span class="sw-label">CRL — bien assujetti (SCI IS, +2,5%)</span>
+    <label class="sw"><input type="checkbox" id="crl" onchange="calcul()"><span class="sw-sl"></span></label>
+  </div>
+</div></div>
+
+<!-- FINANCEMENT -->
+<div class="sidebar-section">
+<div class="sec-hdr" onclick="toggleSec(this)"><div class="sec-title">🏦 Financement</div><span class="chevron">▼</span></div>
+<div class="sec-body">
+  <div class="field"><label>Apport personnel</label><div class="iw"><input type="number" id="apport" value="0" oninput="calcul()"><span class="addon">€</span></div></div>
+  <div class="row2">
+    <div class="field"><label>Durée du prêt</label><div class="iw"><input type="number" id="duree" value="240" min="12" max="360" oninput="calcul()"><span class="addon">mois</span></div></div>
+    <div class="field"><label>Taux nominal</label><div class="iw"><input type="number" id="taux" value="3.8" step="0.05" oninput="calcul()"><span class="addon">%</span></div></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>Taux assurance</label><div class="iw"><input type="number" id="tauxAss" value="0.3" step="0.01" oninput="calcul()"><span class="addon">%</span></div></div>
+    <div class="field"><label>Différé</label><div class="iw"><input type="number" id="diff" value="0" min="0" oninput="calcul()"><span class="addon">mois</span></div></div>
+  </div>
+  <div class="field"><label>Type de différé</label>
+    <div class="iw"><select id="diffType" onchange="calcul()">
+      <option value="partiel">Partiel (intérêts seulement)</option>
+      <option value="total">Total (rien à payer)</option>
+    </select></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>Frais de dossier</label><div class="iw"><input type="number" id="fraisDoss" value="1000" oninput="calcul()"><span class="addon">€</span></div></div>
+    <div class="field"><label>Garantie/Caution</label><div class="iw"><input type="number" id="caution" value="0" oninput="calcul()"><span class="addon">€</span></div></div>
+  </div>
+</div></div>
+
+<!-- FISCALITÉ -->
+<div class="sidebar-section">
+<div class="sec-hdr" onclick="toggleSec(this)"><div class="sec-title">🏛 Fiscalité</div><span class="chevron">▼</span></div>
+<div class="sec-body">
+  <div class="field"><label>TMI (tranche marginale)</label>
+    <div class="iw"><select id="tmi" onchange="calcul()">
+      <option value="0">0% — Revenus &lt; 11 600 €/an</option>
+      <option value="0.11">11% — jusqu'à 29 580 €/an</option>
+      <option value="0.30" selected>30% — jusqu'à 84 578 €/an</option>
+      <option value="0.41">41% — jusqu'à 181 918 €/an</option>
+      <option value="0.45">45% — au-delà de 181 918 €/an</option>
+    </select></div>
+  </div>
+  <div class="field"><label>Régime principal affiché</label>
+    <div class="iw"><select id="regimeP" onchange="calcul()">
+      <option value="sciIs">SCI IS</option>
+      <option value="lmnpReel">LMNP Réel</option>
+      <option value="lmnpBIC">LMNP Micro BIC</option>
+      <option value="nu">Location nue / SCI IR</option>
+      <option value="nuMF">Nu Micro Foncier</option>
+      <option value="holding">SCI IS + Holding (IS-IS)</option>
+    </select></div>
+  </div>
+  <div class="field" id="holdingParams" style="display:none">
+    <label>Taux IS holding <span class="hint">(sur la quote-part de 5%)</span></label>
+    <div class="iw"><input type="number" id="tauxISHolding" value="15" min="0" max="33" step="1" oninput="calcul()"><span class="addon">%</span></div>
+    <div style="font-size:10px;color:var(--text3);margin-top:6px;padding:8px;background:var(--bg2);border-radius:6px;border-left:3px solid var(--teal)">
+      <strong style="color:var(--teal)">ℹ️ Logique Holding modélisée ici :</strong><br>
+      La holding IS détient la SCI IS. Les dividendes remontés bénéficient du <strong>régime mère-fille</strong> : seuls 5% sont imposables dans la holding (quote-part de frais), le reste est exonéré.<br><br>
+      <strong>Dans ce simulateur, la holding réinvestit</strong> — on ne modélise pas de sortie en dividendes perso depuis la holding. Si vous souhaitez vous rémunérer via la holding, utilisez le régime <em>SCI IS + flat tax 30%</em> ci-dessous (qui modélise une SCI IS avec distribution directe à l'associé).
+    </div>
+  </div>
+  <div class="switch-row">
+    <span class="sw-label">Comparer tous les régimes</span>
+    <label class="sw"><input type="checkbox" id="compareAll" onchange="calcul()" checked><span class="sw-sl"></span></label>
+  </div>
+  <div class="switch-row" style="margin-top:4px">
+    <span class="sw-label" style="display:flex;flex-direction:column">
+      <span>Flat tax 30% — sortie dividendes perso</span>
+      <span style="font-size:9.5px;color:var(--text3);font-weight:400">SCI IS / Holding : impôt sur dividendes distribués</span>
+    </span>
+    <label class="sw"><input type="checkbox" id="flatTax" onchange="calcul()"><span class="sw-sl"></span></label>
+  </div>
+</div></div>
+
+
+</aside>
+
+<!-- ════════════════ RESULTS ════════════════ -->
+<main class="results">
+
+<div class="share-bar" id="shareBar" style="display:none">
+  <span>🔗</span><span class="share-url" id="shareURL"></span>
+  <button class="btn btn-primary" onclick="copyShareURL()" style="padding:4px 9px;font-size:10.5px">Copier</button>
+</div>
+
+<!-- KPI BIEN -->
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-lbl">Investissement total <i class="kpi-info" data-tip="Prix FAI + frais de notaire + total travaux + meubles. C'est la base de calcul des rentabilités.">i</i></div><div class="kpi-val" id="kpi-total">—</div><div class="kpi-sub">Prix + notaire + travaux + meubles</div></div>
+  <div class="kpi green"><div class="kpi-lbl">Rentabilité brute <i class="kpi-info" data-tip="Loyers annuels / investissement total × 100. Sans tenir compte des charges ni de la fiscalité. Utile pour comparer rapidement des biens.">i</i></div><div class="kpi-val pos" id="kpi-brut">—</div><div class="kpi-sub">Loyers / invest. total</div></div>
+  <div class="kpi green"><div class="kpi-lbl">Rentabilité nette <i class="kpi-info" data-tip="(Loyers annuels - charges annuelles) / investissement total × 100. Intègre les charges mais pas la fiscalité.">i</i></div><div class="kpi-val pos" id="kpi-nette">—</div><div class="kpi-sub">Loyers nets charges / invest.</div></div>
+  <div class="kpi blue"><div class="kpi-lbl" id="kpi-cf-lbl">CF mensuel croisière <i class="kpi-info" data-tip="Loyers - charges - mensualité crédit - impôts. Calculé hors période de différé. Ce que vous touchez réellement chaque mois en régime normal.">i</i></div><div class="kpi-val" id="kpi-cf">—</div><div class="kpi-sub" id="kpi-cf-sub">Hors période de différé</div></div>
+</div>
+
+<!-- KPI FINANCEMENT -->
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-lbl">Montant emprunté <i class="kpi-info" data-tip="Investissement total - apport + frais de dossier + garantie.">i</i></div><div class="kpi-val" id="kpi-emprunt">—</div><div class="kpi-sub" id="kpi-apport-sub">—</div></div>
+  <div class="kpi"><div class="kpi-lbl">Mensualité <i class="kpi-info" data-tip="Mensualité amortissable = capital × taux mensuel × (1+t)^n / ((1+t)^n - 1). Hors période de différé.">i</i></div><div class="kpi-val" id="kpi-mens">—</div><div class="kpi-sub" id="kpi-mens-diff">—</div></div>
+  <div class="kpi red"><div class="kpi-lbl">Coût total intérêts + ass. <i class="kpi-info" data-tip="Somme de tous les intérêts + assurance sur toute la durée du prêt. Ce que la banque gagne sur votre crédit.">i</i></div><div class="kpi-val neg" id="kpi-cout">—</div><div class="kpi-sub">Sur toute la durée</div></div>
+
+</div>
+
+<!-- ENRICHISSEMENT -->
+<div class="res-sec">
+  <div class="res-title">💰 Enrichissement patrimonial — régime principal</div>
+  <div class="horiz-sel">
+    <button class="horiz-btn active" onclick="setHorizon(this,5)">5 ans</button>
+    <button class="horiz-btn" onclick="setHorizon(this,10)">10 ans</button>
+    <button class="horiz-btn" onclick="setHorizon(this,15)">15 ans</button>
+    <button class="horiz-btn" onclick="setHorizon(this,20)">20 ans</button>
+    <button class="horiz-btn" onclick="setHorizon(this,25)">25 ans</button>
+  </div>
+  <div class="enrich-grid">
+    <div class="enrich-card">
+      <div class="enrich-icon">💶</div>
+      <div class="enrich-lbl">Enrichissement annuel moyen <i class="kpi-info" data-tip="(Trésorerie cumulée + capital remboursé) / nombre d'années. Ce que vous gagnez réellement par an en patrimoine.">i</i></div>
+      <div class="enrich-val" id="enr-annuel" style="color:var(--orange)">—</div>
+      <div class="enrich-sub">CF net annuel + capital remboursé</div>
+    </div>
+    <div class="enrich-card">
+      <div class="enrich-icon">📈</div>
+      <div class="enrich-lbl">Enrichissement cumulé (hors PV) <i class="kpi-info" data-tip="CF nets cumulés + capital remboursé cumulé. Votre enrichissement patrimonial réel sans tenir compte de la valeur du bien.">i</i></div>
+      <div class="enrich-val" id="enr-cumul" style="color:var(--blue)">—</div>
+      <div class="enrich-sub">Tréso cumulée + capital remboursé total</div>
+    </div>
+    <div class="enrich-card hl">
+      <div class="enrich-icon">🏆</div>
+      <div class="enrich-lbl">Enrichissement après vente <i class="kpi-info" data-tip="Enrichissement cumulé + plus-value nette d'impôts. Ce que vous avez réellement gagné si vous vendez à l'horizon choisi.">i</i></div>
+      <div class="enrich-val" id="enr-vente" style="color:var(--green)">—</div>
+      <div class="enrich-sub">Cumul + PV nette d'impôts</div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px">
+    <div class="kpi" style="padding:10px"><div class="kpi-lbl">Capital remboursé <i class="kpi-info" data-tip="Part du crédit effectivement remboursée. C'est votre enrichissement bancaire : vous détenez davantage de votre bien.">i</i></div><div class="kpi-val" id="enr-cap" style="font-size:15px">—</div></div>
+    <div class="kpi" style="padding:10px"><div class="kpi-lbl">Trésorerie cumulée <i class="kpi-info" data-tip="Somme de tous les cash-flows nets annuels. Peut être négatif si le loyer ne couvre pas les charges + crédit + impôts.">i</i></div><div class="kpi-val" id="enr-tresor" style="font-size:15px">—</div></div>
+    <div class="kpi" style="padding:10px"><div class="kpi-lbl">PV brute <i class="kpi-info" data-tip="Prix de revente - valeur nette comptable (VNC) pour IS/LMNP. Prix de revente - prix d'achat pour le régime nu.">i</i></div><div class="kpi-val" id="enr-pv" style="font-size:15px">—</div></div>
+    <div class="kpi" style="padding:10px"><div class="kpi-lbl">Impôts sur PV <i class="kpi-info" data-tip="IS/LMNP : IS 15% jusqu'à 42 500€ puis 25%. Nu/SCI IR : régime particuliers avec abattements selon durée de détention (exo totale IR à 22 ans, PS à 30 ans).">i</i></div><div class="kpi-val neg" id="enr-impot-pv" style="font-size:15px">—</div></div>
+    <div class="kpi" style="padding:10px"><div class="kpi-lbl">TRI estimé <i class="kpi-info" data-tip="Taux de Rentabilité Interne : taux d'actualisation qui annule la VAN. Permet de comparer cet investissement avec n'importe quel autre placement. Calculé sur l'apport investi.">i</i></div><div class="kpi-val" id="enr-tri" style="font-size:15px;color:var(--orange)">—</div></div>
+  </div>
+</div>
+
+<!-- SYNTHÈSE COMPARATIVE -->
+<div class="res-sec">
+  <div class="res-title">📋 Synthèse comparative — tous régimes
+  <span style="font-size:9.5px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text3);margin-left:6px">
+    CF mensuel = loyers − charges − mensualité − impôts &nbsp;|&nbsp;
+    Enrichissement/an = CF + capital remboursé &nbsp;|&nbsp;
+    Tréso cumulée = CF nets cumulés
+  </span>
+</div>
+  <div class="synth-wrap">
+    <table class="synth-table">
+      <thead><tr>
+        <th>Régime fiscal</th>
+        <th>An 2</th><th>An 5</th><th>An 10</th><th>An 15</th><th>An 20</th>
+      </tr></thead>
+      <tbody id="synthBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- GRAPHIQUES -->
+<div class="charts-grid">
+  <div class="chart-card">
+    <div class="chart-title">📊 Cash-flow mensuel net — par régime</div>
+    <div class="chart-container"><canvas id="chartCF"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">📈 Enrichissement cumulé hors vente — par régime</div>
+    <div class="chart-container"><canvas id="chartEnrich"></canvas></div>
+  </div>
+  <!-- GRAPHIQUE PV PLEIN LARGEUR -->
+  <div class="chart-card chart-full">
+    <div class="chart-title">🏷 Enrichissement net après vente — impact impôts sur plus-value par régime
+      <span style="font-size:9.5px;color:var(--text3);font-weight:400;text-transform:none;margin-left:8px">Les courbes montrent ce que vous empochez réellement si vous vendez à l'année N</span>
+    </div>
+    <div class="chart-container tall"><canvas id="chartPV"></canvas></div>
+    <div class="pv-legend" id="pvLegend"></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">🏦 Amortissement du crédit</div>
+    <div class="chart-container"><canvas id="chartCredit"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">🥧 Répartition mensuelle (régime principal)</div>
+    <div class="chart-container"><canvas id="chartRep"></canvas></div>
+  </div>
+</div>
+
+<!-- TABLEAU DÉTAILLÉ -->
+<div class="res-sec">
+  <div class="res-title" style="cursor:pointer" onclick="toggleDetail()">
+    📑 Tableau détaillé année par année
+    <span id="detailToggleIcon" style="font-size:10px;color:var(--orange);font-weight:600;margin-left:auto">▼ Afficher</span>
+  </div>
+  <div id="detailWrap" style="display:none">
+    <div class="regime-tabs">
+      <button class="rtab sci active" onclick="setDR(this,'sciIs')">SCI IS</button>
+      <button class="rtab lmnpr" onclick="setDR(this,'lmnpReel')">LMNP Réel</button>
+      <button class="rtab lmnpb" onclick="setDR(this,'lmnpBIC')">LMNP BIC</button>
+      <button class="rtab nu" onclick="setDR(this,'nu')">Nu / SCI IR</button>
+      <button class="rtab numf" onclick="setDR(this,'nuMF')">Nu Micro</button>
+      <button class="rtab hold" onclick="setDR(this,'holding')">Holding</button>
+    </div>
+    <div style="overflow-x:auto"><div class="detail-wrap">
+      <table class="dtable">
+        <thead><tr>
+          <th>An</th><th>Mens.</th><th>Loyers/an</th><th>Charges/an</th>
+          <th>Intérêts</th><th>Amort.</th><th>Résultat</th><th>Impôts</th>
+          <th>CF mens.</th><th>Enrich./an</th><th>Enrich. cumulé</th>
+          <th>Cap. rembours.</th><th>CRD</th><th>VNC</th><th>PV brute</th><th>Impôt PV</th><th>Enrich. après vente</th>
+        </tr></thead>
+        <tbody id="detailBody"></tbody>
+      </table>
+    </div></div>
+  </div>
+</div>
+
+
+<div style="text-align:center;padding:16px;font-size:10px;color:var(--text3)">
+  ImmoRhin Simulateur v2 — Projections indicatives, ne constituent pas un conseil en investissement. Consultez un expert-comptable.
+</div>
+</main>
+</div>
+
+<script>
+// ═══════════════════════ UTILS ═══════════════════════
+const g = id => document.getElementById(id);
+const gv = id => parseFloat(g(id)?.value) || 0;
+const R = (v,d=0) => Math.round((v+Number.EPSILON)*10**d)/10**d;
+const fmt = (v,d=0) => {
+  if(v===null||v===undefined||isNaN(v)) return '—';
+  return new Intl.NumberFormat('fr-FR').format(R(v,d))+' €';
+};
+const fmtP = (v,d=1) => isNaN(v)?'—':(R(v,d)).toFixed(d)+'%';
+const clr = v => v>=0?'v-pos':'v-neg';
+
+function toggleSec(hdr){hdr.classList.toggle('open');hdr.nextElementSibling.classList.toggle('open')}
+function toggleSub(hdr){hdr.nextElementSibling.classList.toggle('open');hdr.querySelector('span').textContent=hdr.nextElementSibling.classList.contains('open')?'▼':'▶'}
+
+let detailOpen=false, detailRegime='sciIs', horizonAns=5;
+function toggleDetail(){detailOpen=!detailOpen;g('detailWrap').style.display=detailOpen?'block':'none';g('detailToggleIcon').textContent=detailOpen?'▲ Masquer':'▼ Afficher';if(detailOpen)renderDetail()}
+function setDR(btn,r){document.querySelectorAll('.rtab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');detailRegime=r;renderDetail()}
+function setHorizon(btn,h){document.querySelectorAll('.horiz-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');horizonAns=h;renderEnrich()}
+function syncLoyer(from){if(from==='M')g('loyerA').value=R(gv('loyerM')*12,0);else g('loyerM').value=R(gv('loyerA')/12,1);calcul()}
+
+// Mapping régime → clés simData
+const RK = {
+  sciIs:    {cf:'cfSci',   impot:'impSci',   enr:'enrSci',   cum:'cumSci',   pv:'pvSci',   ipv:'ipvSci'},
+  lmnpReel: {cf:'cfLmnpR', impot:'impLmnpR', enr:'enrLmnpR', cum:'cumLmnpR', pv:'pvLmnp',  ipv:'ipvLmnp'},
+  lmnpBIC:  {cf:'cfLmnpB', impot:'impLmnpB', enr:'enrLmnpB', cum:'cumLmnpB', pv:'pvLmnp',  ipv:'ipvLmnp'},
+  nu:       {cf:'cfNu',    impot:'impNu',    enr:'enrNu',    cum:'cumNu',    pv:'pvNu',    ipv:'ipvNu'},
+  nuMF:     {cf:'cfNuMF',  impot:'impNuMF',  enr:'enrNuMF',  cum:'cumNuMF',  pv:'pvNu',    ipv:'ipvNu'},
+  holding:  {cf:'cfHold',  impot:'impHold',  enr:'enrHold',  cum:'cumHold',  pv:'pvSci',   ipv:'ipvSci'},
+};
+
+// ═══════════════════════ NOTAIRE AUTO ═══════════════════════
+function calcNotaire(prix){
+  let d;
+  if(prix<6500) d=prix*0.0387;
+  else if(prix<17000) d=prix*0.01596+147.81;
+  else if(prix<60000) d=prix*0.01064+147.81;
+  else d=prix*0.00799+397.25;
+  return R(prix*0.001+prix*0.058+d*1.2+1300,0);
+}
+
+// ═══════════════════════ PLUS-VALUES PARTICULIERS ═══════════════════════
+function abIR(ans){if(ans<=5)return 0;if(ans<=21)return(ans-5)*6;if(ans===22)return 100;return 100}
+function abSoc(ans){if(ans<=5)return 0;if(ans<=21)return(ans-5)*1.65;if(ans===22)return 28+1.6;if(ans>=23&&ans<=30)return 28+(ans-22)*9;return 100}
+function impotPVPart(pv,ans){
+  if(pv<=0) return 0;
+  return R(pv*(1-abIR(ans)/100)*0.19 + pv*(1-abSoc(ans)/100)*0.172, 0);
+}
+
+// ═══════════════════════ DONNÉES GLOBALES ═══════════════════════
+let SIM=[], CREDIT=[], mensalit=0;
+
+// ═══════════════════════ CALCUL PRINCIPAL ═══════════════════════
+function calcul(trigger=''){
+  // === Inputs ===
+  let prix=gv('prix'), fa=gv('fa'), pfa=gv('pfa'), notaire=gv('notaire');
+  const ratioTerrain=gv('ratioTerrain')/100;
+  const dAmorBien=gv('dureeAmorBien')||25;
+  const superficie=gv('superficie')||1;
+  const meubles=gv('meubles');
+  const travaux=gv('travaux'), DAtrav=gv('DAtravaux')||18;
+  const mToiture=gv('montantToiture'), DAToiture=gv('DAToiture')||25;
+  const mElec=gv('montantElec'), DAElec=gv('DAElec')||25;
+  const mEtan=gv('montantEtancheite'), DAEtan=gv('DAEtancheite')||15;
+  const mInt=gv('montantInterieur'), DAInt=gv('DAInterieur')||15;
+  const totalTravaux=travaux+mToiture+mElec+mEtan+mInt;
+  // Prix de revente : valeur saisie (0 accepté) revalorisée chaque année
+  const prixReventeBase = g('prixRevente')?.value === '' ? prix : parseFloat(g('prixRevente').value) || 0;
+  const revaloBien = gv('revaloBien') / 100;
+  // prixRevente(année a) = prixReventeBase * (1 + revaloBien)^a — calculé dans la boucle
+  const loyerA=gv('loyerA'), augLoyer=gv('augmentLoyer')/100;
+  const vacance=gv('vacance'), difLoyer=gv('difLoyer');
+  const copro=gv('copro'), pno=gv('pno'), tf=gv('tf'), cfe=gv('cfe');
+  const compta=gv('compta'), gest=gv('gestion'), fb=gv('fraisBanque'), div=gv('divers');
+  const crl = g('crl')?.checked ? 0.025 : 0;
+  const flatTax = g('flatTax')?.checked;
+  const FLAT_TAX_RATE = 0.30; // PFU 30% (17,2% PS + 12,8% IR)
+  const apport=gv('apport'), dureeM=gv('duree')||240;
+  const tauxN=gv('taux')/100, tauxAss=gv('tauxAss')/100;
+  const diffMois=gv('diff'), diffType=g('diffType')?.value||'partiel';
+  const fraisDoss=gv('fraisDoss'), caution=gv('caution');
+  const tmi=gv('tmi');
+  const regimeP=g('regimeP')?.value||'sciIs';
+  const tauxISHold=gv('tauxISHolding')/100||0.15;
+
+
+  // === Triggers ===
+  if(trigger==='fa'){
+    fa=R(prix*pfa/100,0); g('fa').value=fa;
+    notaire=calcNotaire(prix-fa); g('notaire').value=notaire;
+    g('rangePrix').value=prix;
+  } else if(trigger==='fa2'){
+    g('pfa').value=prix>0?R(fa/prix*100,2):0;
+  } else if(trigger==='superficie'){
+    g('tf').value=R(superficie*6/12,1);
+    g('pno').value=R(superficie*3/12,1);
+  }
+
+  // Affichage holding params
+  g('holdingParams').style.display=regimeP==='holding'?'block':'none';
+
+  g('lblTravaux').textContent=`(${fmt(totalTravaux)})`;
+
+  // === TOTAUX ===
+  const totalInvest=prix+notaire+totalTravaux+meubles;
+  const chgM=copro+pno+tf+cfe+compta+gest+fb+div;
+  const chgA=chgM*12;
+  const rentaBrut=totalInvest>0?loyerA/totalInvest*100:0;
+  const rentaNette=totalInvest>0?(loyerA-chgA)/totalInvest*100:0;
+
+  // === CRÉDIT ===
+  const montantEmp=Math.max(0,totalInvest-apport)+fraisDoss+caution;
+  const tm=(tauxN+tauxAss)/12;
+  const dureeAmort=dureeM-diffMois;
+  let mens=0;
+  if(tm>0&&dureeAmort>0) mens=montantEmp*tm*Math.pow(1+tm,dureeAmort)/(Math.pow(1+tm,dureeAmort)-1);
+  else if(dureeAmort>0) mens=montantEmp/dureeAmort;
+  mensalit=mens;
+
+  // Tableau mensuel crédit
+  CREDIT=[]; let crd=montantEmp, totalInt=0;
+  for(let m=1;m<=dureeM;m++){
+    const intM=crd*(tauxN/12);
+    const assM=montantEmp*(tauxAss/12);
+    let capM=0, mensM=0;
+    if(m<=diffMois){
+      if(diffType==='partiel'){mensM=intM+assM;capM=0;}
+      else{mensM=0;capM=0;crd+=intM;}
+    } else {
+      mensM=mens; capM=Math.max(0,mensM-intM-assM);
+    }
+    crd=Math.max(0,crd-capM);
+    totalInt+=intM+assM;
+    CREDIT.push({m,mensM,intM,capM,crd});
+  }
+  const coutInt=totalInt, coutPret=coutInt+fraisDoss+caution;
+
+  // Agrégats annuels crédit
+  const capAn=[], intAn=[], mensAn=[], crdAn=[crd];
+  for(let a=0;a<30;a++){
+    let ca=0,ia=0,ma=0;
+    for(let m=a*12;m<Math.min((a+1)*12,CREDIT.length);m++){ca+=CREDIT[m].capM;ia+=CREDIT[m].intM;ma+=CREDIT[m].mensM}
+    capAn.push(ca); intAn.push(ia); mensAn.push(ma);
+    const idx=Math.min((a+1)*12,CREDIT.length)-1;
+    crdAn.push(CREDIT[idx]?CREDIT[idx].crd:0);
+  }
+
+  // === AMORTISSEMENTS ANNUELS ===
+  const aB = prix*(1-ratioTerrain)/dAmorBien;
+  const aM = meubles/10;
+  // Notaire et FA : amortis sur 1 an par défaut (option comptable standard, comme SimLoc)
+  // Chaque input a sa propre durée paramétrable
+  const dAmorNotaire = gv('dureeAmorFA') || 1;
+  const dAmorFA      = gv('dureeAmorFA')      || 1;
+  const aN  = notaire / dAmorNotaire;
+  const aFA = fa      / dAmorFA;
+  const aTrav=travaux/DAtrav, aToiture=mToiture/DAToiture, aElec=mElec/DAElec;
+  const aEtan=mEtan/DAEtan, aInt=mInt/DAInt;
+
+  // === LOYERS PAR ANNÉE (capitalisé) ===
+  const loyAn=[];
+  for(let a=0;a<30;a++){
+    // Mois avec loyer dans cette année :
+    // - si l'année est entierement dans le differe de loyer → 0 mois
+    // - si l'annee est partiellement dans le differe → mois restants
+    // - sinon → 12 mois complets
+    let moisLoy;
+    const debutAn = a * 12;
+    const finAn   = (a + 1) * 12;
+    if (finAn <= difLoyer)       moisLoy = 0;          // annee entierement dans le differe
+    else if (debutAn >= difLoyer) moisLoy = 12;         // annee entierement hors differe
+    else                          moisLoy = finAn - difLoyer; // annee partielle
+    const base = loyerA * Math.pow(1 + augLoyer, a) * (12 - vacance) / 12;
+    loyAn.push(base * moisLoy / 12);
+  }
+
+  // === SIMULATION 30 ANS ===
+  SIM=[]; let reportIs=0, reportLmnp=0, reportNu=0, reportNuStock=0, amorCumul=0, amorReporteLmnp=0;
+  let cumSci=0,cumLmnpR=0,cumLmnpB=0,cumNu=0,cumNuMF=0,cumHold=0;
+
+  for(let a=0;a<30;a++){
+    // Prix de revente revalorisé pour cette année
+    const prixRevente = prixReventeBase * Math.pow(1 + revaloBien, a);
+    const loyer=loyAn[a];
+    const interets=intAn[a]||0;
+    const mensA=mensAn[a]||0;
+    const capA=capAn[a]||0;
+    const crdA=crdAn[a+1]||0;
+
+    // Amort. annuels (s'arrêtent à fin durée)
+    const amA = (a<dAmorBien?aB:0)+(a<10?aM:0)+(a<dAmorNotaire?aN:0)+(a<dAmorFA?aFA:0)
+              +(a<DAtrav?aTrav:0)+(a<DAToiture?aToiture:0)+(a<DAElec?aElec:0)
+              +(a<DAEtan?aEtan:0)+(a<DAInt?aInt:0);
+    amorCumul+=amA;
+    const vnc=Math.max(0,prix+notaire+totalTravaux+meubles-amorCumul);
+
+    // ── SCI IS ──
+    const resBrutSci=loyer-chgA-amA-interets;
+    let resSci=resBrutSci+(reportIs<0?reportIs:0);
+    reportIs=resSci<0?resSci:0;
+    const resSciPos=Math.max(0,resSci);
+    const crlM=loyer*crl;
+    const impSci=resSciPos<42500?resSciPos*0.15+crlM:42500*0.15+(resSciPos-42500)*0.25+crlM;
+    // CF SCI IS brut (tréso dans la société)
+    const cfSci = loyer - chgA - mensA - impSci;
+    // Bénéfice distribuable = loyer - chgA - impSci (avant remboursement capital)
+    const beneficeDistribuable = Math.max(0, loyer - chgA - impSci);
+    // Flat tax sur dividendes si case cochée (30% PFU sur bénéfice distribué)
+    const impFlatTaxSci = flatTax ? beneficeDistribuable * FLAT_TAX_RATE : 0;
+    // CF net perso après flat tax (si on sort l'argent)
+    const cfSciNetPerso = cfSci - impFlatTaxSci;
+
+    // PV SCI IS : prix revente - VNC
+    const pvBruteSci=prixRevente-vnc;
+    let ipvSci=0;
+    if(pvBruteSci>0){
+      if(pvBruteSci<=42500) ipvSci=pvBruteSci*0.15;
+      else ipvSci=42500*0.15+(pvBruteSci-42500)*0.25;
+    }
+    // Flat tax liquidation : pour sortir l'argent de la SCI en perso
+    // il faut une dissolution/distribution → PFU 30% sur la PV nette d'IS
+    if(flatTax){
+      const pvNetteIS=Math.max(0,pvBruteSci)-ipvSci;
+      ipvSci+=pvNetteIS*0.30;
+    }
+
+    // ── LMNP RÉEL ──
+    // Résultat avant amortissement (charges déductibles hors amor)
+    const resBrutLR_sansAmor = loyer - chgA - interets;
+    // Amortissement utilisable : ne peut pas créer de déficit (excédent reporté sans limite)
+    const amorUtilisable = Math.min(amA + amorReporteLmnp, Math.max(0, resBrutLR_sansAmor + (reportLmnp < 0 ? reportLmnp : 0)));
+    const resBrutLR = resBrutLR_sansAmor - amorUtilisable;
+    let resLR = resBrutLR + (reportLmnp < 0 ? reportLmnp : 0);
+    // Excédent d'amortissement non utilisé → reporté sans limite
+    amorReporteLmnp = (amA + amorReporteLmnp) - amorUtilisable;
+    reportLmnp = resLR < 0 ? resLR : 0;
+    const resLRPos = Math.max(0, resLR);
+    const impLmnpR = resLRPos * (tmi + 0.172);
+    const cfLmnpR = loyer - chgA - mensA - impLmnpR;
+    // PV LMNP 2025+ : amortissements réintégrés (base = prixRevente - VNC)
+    const pvBruteLmnp = Math.max(0, prixRevente - vnc);
+    const ipvLmnp = impotPVPart(pvBruteLmnp, a+1);
+
+    // ── LMNP MICRO BIC ──
+    const impLmnpB=loyer*0.5*(tmi+0.172);
+    const cfLmnpB=loyer-chgA-mensA-impLmnpB;
+
+    // ── LOCATION NUE / SCI IR ──
+    const dedTravauxNu = a === 0 ? totalTravaux : 0;
+    const resBrutNu = loyer - chgA - interets - dedTravauxNu;
+    let resNu = resBrutNu + (reportNu < 0 ? reportNu : 0);
+    let impNu = 0;
+    if (resNu < 0) {
+      // Jusqu'à 10 700€ imputables sur revenu global → économie d'impôt
+      const imputableGlobal = Math.min(-resNu, 10700);
+      // Surplus > 10 700€ reporté sur revenus fonciers des 10 prochaines années
+      reportNu = resNu + imputableGlobal; // partie au-delà de 10 700€ (négatif)
+      // L'économie d'impôt sur revenu global est simulée comme impôt négatif
+      impNu = -(imputableGlobal * tmi);
+    } else {
+      reportNu = 0;
+      impNu = resNu * (tmi + 0.172);
+    }
+    const resNuPos = Math.max(0, resNu);
+    const cfNu = loyer - chgA - mensA - impNu;
+    // Base PV particuliers (CGI art.150 VB) : prix achat + notaire + travaux
+    // Réduit la base taxable et donc l'impôt sur PV
+    const pvBruteNu=Math.max(0,prixRevente-(prix+notaire+totalTravaux));
+    const ipvNu=impotPVPart(pvBruteNu,a+1);
+
+    // ── NU MICRO FONCIER ──
+    const impNuMF=loyer*0.7*(tmi+0.172);
+    const cfNuMF=loyer-chgA-mensA-impNuMF;
+
+    // ── HOLDING (SCI IS → Holding IS, régime mère-fille) ──
+    // Le bénéfice après IS de la SCI remonte à la holding avec 5% de quote-part
+    // La holding peut le réinvestir (IS 15% sur la QP de 5%) ou le sortir
+    const qpFrais=resSciPos*0.05; // 5% imposable en holding
+    const impHoldIS=resSciPos<42500?qpFrais*0.15:qpFrais*0.25;
+    const impHold=impSci+impHoldIS; // IS SCI + IS holding sur QP
+    const cfHold = loyer - chgA - mensA - impHold;
+    const pvHoldBrute=pvBruteSci;
+    const ipvHold=ipvSci; // même base que SCI IS
+
+    // Enrichissements annuels = CF + capital remboursé
+    const enrSci=cfSci+capA, enrLmnpR=cfLmnpR+capA, enrLmnpB=cfLmnpB+capA;
+    const enrNu=cfNu+capA, enrNuMF=cfNuMF+capA, enrHold=cfHold+capA;
+
+    cumSci+=cfSci; cumLmnpR+=cfLmnpR; cumLmnpB+=cfLmnpB;
+    cumNu+=cfNu; cumNuMF+=cfNuMF; cumHold+=cfHold;
+
+    SIM.push({
+      annee:a+1,loyer,chgA,mensA,interets,capA,crdA,amA,amorCumul,vnc,
+      resSciPos,resLRPos,resNuPos,
+      // Impôts — noms alignés avec RK.xxx.impot
+      impSci,impLmnpR,impLmnpB,impNu,impNuMF,impHold,
+      // CF annuels — noms alignés avec RK.xxx.cf
+      cfSci,cfLmnpR,cfLmnpB,cfNu,cfNuMF,cfHold,
+      cfSciNetPerso, impFlatTaxSci,
+      // Cumulés tréso — noms alignés avec RK.xxx.cum
+      cumSci,cumLmnpR,cumLmnpB,cumNu,cumNuMF,cumHold,
+      // Enrichissement annuel — noms alignés avec RK.xxx.enr
+      enrSci,enrLmnpR,enrLmnpB,enrNu,enrNuMF,enrHold,
+      // Plus-values — noms alignés avec RK.xxx.pv / ipv
+      pvSci:pvBruteSci, ipvSci,
+      pvLmnp:pvBruteLmnp, ipvLmnp,
+      pvNu:pvBruteNu, ipvNu,
+      pvHold:pvHoldBrute, ipvHold,
+    });
+  }
+
+
+
+
+  // === CF CROISIERE ===
+  // Toujours la periode de remboursement normal (mensualite amortissable 'mens')
+  // Independant du differe : on prend l'annee stable (an 2 = index 1)
+  const _idxStable = Math.min(1, SIM.length - 1); // an 2 pour impots stabilises
+  const _dStable = SIM[_idxStable] || SIM[0];
+  const _impotStable = _dStable ? (
+    regimeP==='sciIs'    ? _dStable.impSci   :
+    regimeP==='lmnpReel' ? _dStable.impLmnpR :
+    regimeP==='lmnpBIC'  ? _dStable.impLmnpB :
+    regimeP==='nu'       ? _dStable.impNu    :
+    regimeP==='nuMF'     ? _dStable.impNuMF  :
+    regimeP==='holding'  ? _dStable.impHold  : _dStable.impSci
+  ) / 12 : 0;
+  const _loyerMensuel = loyerA / 12 * (12 - vacance) / 12;
+  const cfCrois = _loyerMensuel - chgM - mens - _impotStable;
+  // === MÀJ DOM ===
+  // Sticky
+  g('st-total').textContent=fmt(totalInvest);
+  g('st-brut').textContent=fmtP(rentaBrut);
+  g('st-nette').textContent=fmtP(rentaNette);
+  g('st-cf').textContent=fmt(cfCrois);
+  g('st-cf').className='st-val '+(cfCrois>=0?'pos':'neg');
+
+  // KPI ligne 1
+  g('kpi-total').textContent=fmt(totalInvest);
+  g('kpi-brut').textContent=fmtP(rentaBrut);
+  g('kpi-nette').textContent=fmtP(rentaNette);
+  // CF croisière avec flat tax si applicable
+  const cfCroisAffiche = (flatTax && regimeP==='sciIs')
+    ? cfCrois - (Math.max(0, cfCrois) * FLAT_TAX_RATE)
+    : cfCrois;
+  g('kpi-cf').textContent=fmt(cfCroisAffiche);
+  g('kpi-cf').className='kpi-val '+(cfCroisAffiche>=0?'pos':'neg');
+  g('kpi-cf-lbl').textContent = (flatTax && regimeP==='sciIs')
+    ? 'CF net perso SCI IS (flat tax 30%)' : 'CF mensuel croisière';
+  g('kpi-cf-sub').textContent=diffMois>0?`Après différé de ${diffMois} mois (croisière)`:'CF mensuel net (régime principal)';
+
+  // KPI ligne 2
+  g('kpi-emprunt').textContent=fmt(montantEmp);
+  g('kpi-apport-sub').textContent=`Apport : ${fmt(apport)} (${totalInvest>0?R(apport/totalInvest*100,1):0}%)`;
+  g('kpi-mens').textContent=fmt(mens);
+  g('kpi-mens-diff').textContent=diffMois>0?`Pendant différé : ${fmt(diffType==='total'?0:R(montantEmp*(tauxN/12)+montantEmp*(tauxAss/12),0))}`:'Mensualité amortissable';
+  g('kpi-cout').textContent=fmt(coutInt);
+
+
+
+
+  renderSynth();
+  renderEnrich();
+  renderCharts();
+  if(detailOpen) renderDetail();
+  updateURL();
+}
+
+// ═══════════════════════ TABLEAU SYNTHÈSE ═══════════════════════
+const AIDX=[1,4,9,14,19]; // indices simData (an 2,5,10,15,20)
+const REGIMES=[
+  {key:'sciIs',  k:RK.sciIs,  label:'SCI IS',          cls:'sci',   lbl:'CF/mois'},
+  {key:'lmnpReel',k:RK.lmnpReel,label:'LMNP Réel',     cls:'lmnpr', lbl:'CF/mois'},
+  {key:'lmnpBIC', k:RK.lmnpBIC, label:'LMNP Micro BIC',cls:'lmnpb', lbl:'CF/mois'},
+  {key:'nu',      k:RK.nu,      label:'Nu / SCI IR',    cls:'nu',    lbl:'CF/mois'},
+  {key:'nuMF',    k:RK.nuMF,    label:'Nu Micro Foncier',cls:'numf', lbl:'CF/mois'},
+  {key:'holding', k:RK.holding, label:'SCI IS + Holding',cls:'hold', lbl:'CF/mois'},
+];
+
+function renderSynth(){
+  const compareAll=g('compareAll')?.checked;
+  const regP=g('regimeP')?.value||'sciIs';
+  const rows=[];
+  const list=compareAll?REGIMES:REGIMES.filter(r=>r.key===regP);
+  const _flatTaxOn = g('flatTax')?.checked;
+  for(const r of list){
+    const isSciIS = r.key==='sciIs';
+    const flatLabel = _flatTaxOn && isSciIS ? ' <span style="font-size:9px;color:var(--red);font-weight:700">+flat tax 30%</span>' : '';
+    rows.push(`<tr class="rh-${r.cls}"><td colspan="6">${r.label}${flatLabel}</td></tr>`);
+    // CF mensuel
+    let row=`<tr class="rd-${r.cls}"><td>CF mensuel net<span class="row-label">${_flatTaxOn && isSciIS ? 'net perso après flat tax' : 'après IS/IR'}</span></td>`;
+    for(const i of AIDX){
+      const d=SIM[i];if(!d){row+='<td>—</td>';continue;}
+      const v = (_flatTaxOn && isSciIS) ? (d.cfSciNetPerso||0)/12 : (d[r.k.cf]||0)/12;
+      row+=`<td class="${clr(v)}">${fmt(v)}</td>`;
+    }
+    rows.push(row+'</tr>');
+    // Impôts annuels
+    row=`<tr class="rd-${r.cls}"><td>Impôts annuels<span class="row-label"></span></td>`;
+    for(const i of AIDX){const d=SIM[i];if(!d){row+='<td>—</td>';continue;}row+=`<td class="v-neg">${fmt(d[r.k.impot])}</td>`;}
+    rows.push(row+'</tr>');
+    // Enrichissement annuel
+    row=`<tr class="rd-${r.cls}"><td>Enrichissement/an<span class="row-label">CF + cap. remboursé</span></td>`;
+    for(const i of AIDX){const d=SIM[i];if(!d){row+='<td>—</td>';continue;}const v=d[r.k.enr];row+=`<td class="${clr(v)}">${fmt(v)}</td>`;}
+    rows.push(row+'</tr>');
+    // Cumul trésorerie
+    row=`<tr class="rd-${r.cls}"><td>Tréso cumulée<span class="row-label">CF nets cumulés</span></td>`;
+    for(const i of AIDX){const d=SIM[i];if(!d){row+='<td>—</td>';continue;}const v=d[r.k.cum];row+=`<td class="v-neu">${fmt(v)}</td>`;}
+    rows.push(row+'</tr>');
+    // Enrichissement après vente
+    row=`<tr class="rd-${r.cls}"><td>Après vente net<span class="row-label">cumul + PV nette</span></td>`;
+    for(const i of AIDX){
+      const d=SIM[i];if(!d){row+='<td>—</td>';continue;}
+      let capCum=0;for(let j=0;j<=i;j++)capCum+=SIM[j].capA;
+      const enrCum=d[r.k.cum]+capCum;
+      const pvNette=Math.max(0,d[r.k.pv])-d[r.k.ipv];
+      const v=enrCum+Math.max(0,pvNette);
+      row+=`<td class="${clr(v)}">${fmt(v)}</td>`;
+    }
+    rows.push(row+'</tr>');
+  }
+  g('synthBody').innerHTML=rows.join('');
+}
+
+// ═══════════════════════ ENRICHISSEMENT PANEL ═══════════════════════
+function renderEnrich(){
+  if(!SIM.length) return;
+  const idx=Math.min(horizonAns-1,SIM.length-1);
+  const d=SIM[idx];
+  const regP=g('regimeP')?.value||'sciIs';
+  const k=RK[regP]||RK.sciIs;
+  let capCum=0; for(let i=0;i<=idx;i++) capCum+=SIM[i].capA;
+  // Déclaration en premier — évite ReferenceError
+  const _flatTaxEnrich = g('flatTax')?.checked;
+  const tresorCumBrut = d[k.cum]||0;
+  // Flat tax SCI IS : recalcul du cumulatif depuis cfSciNetPerso
+  const tresorCum = (_flatTaxEnrich && regP==='sciIs')
+    ? SIM.slice(0, idx+1).reduce((s, row) => s + (row.cfSciNetPerso||0), 0)
+    : tresorCumBrut;
+  const enrichCum = tresorCum + capCum;
+  const enrichAnn=enrichCum/(idx+1);
+  const pvBrute=d[k.pv]||0, ipv=d[k.ipv]||0;
+  const pvNette=Math.max(0,pvBrute)-ipv;
+  const enrichVente=enrichCum+Math.max(0,pvNette);
+
+  g('enr-annuel').textContent=fmt(enrichAnn);
+  g('enr-cumul').textContent=fmt(enrichCum);
+  g('enr-vente').textContent=fmt(enrichVente);
+  g('enr-cap').textContent=fmt(capCum);
+  g('enr-tresor').textContent=fmt(tresorCum);
+  g('enr-pv').textContent=fmt(pvBrute);
+  g('enr-impot-pv').textContent=fmt(ipv);
+
+  // TRI
+  const apport=gv('apport');
+  const investBase=apport||gv('prix');
+  if(investBase>0){
+    const flux=[-investBase,...SIM.slice(0,idx+1).map(row=>row[k.cf])];
+    flux[flux.length-1]+=Math.max(0,pvNette);
+    const tri=calcTRI(flux);
+    g('enr-tri').textContent=tri!==null?fmtP(tri*100,2):'—';
+  }
+}
+
+function calcTRI(flux,max=300){
+  let r=0.08;
+  for(let i=0;i<max;i++){
+    let npv=0,dnpv=0;
+    for(let t=0;t<flux.length;t++){npv+=flux[t]/Math.pow(1+r,t);dnpv-=t*flux[t]/Math.pow(1+r,t+1);}
+    if(Math.abs(dnpv)<1e-10) return null;
+    const rn=r-npv/dnpv;
+    if(Math.abs(rn-r)<1e-7) return rn;
+    r=rn; if(r<-0.99||r>100) return null;
+  }
+  return null;
+}
+
+// ═══════════════════════ GRAPHIQUES ═══════════════════════
+let cCF,cEnr,cPV,cCred,cRep;
+const COLORS={sci:'#C8621A',lmnpR:'#1A5FA0',lmnpB:'#6B3FA0',nu:'#2D7D46',nuMF:'#C0392B',hold:'#0E7490'};
+const CLABELS={sciIs:'SCI IS',lmnpReel:'LMNP Réel',lmnpBIC:'LMNP BIC',nu:'Nu / SCI IR',nuMF:'Nu Micro',holding:'Holding'};
+const CKEYS={sciIs:'sci',lmnpReel:'lmnpR',lmnpBIC:'lmnpB',nu:'nu',nuMF:'nuMF',holding:'hold'};
+
+function chartOpts(unit='€'){
+  return {
+    responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{
+      legend:{position:'bottom',labels:{font:{family:'Sora',size:10},padding:8,boxWidth:11}},
+      tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.raw)}`}}
+    },
+    scales:{
+      x:{ticks:{font:{family:'Sora',size:9},maxTicksLimit:12},grid:{color:'#E8DDD3'}},
+      y:{ticks:{font:{family:'DM Mono',size:9},callback:v=>new Intl.NumberFormat('fr-FR').format(v)},grid:{color:'#E8DDD3'}}
+    }
+  };
+}
+
+function renderCharts(){
+  const compareAll=g('compareAll')?.checked;
+  const regP=g('regimeP')?.value||'sciIs';
+  const labels=SIM.map(d=>`An ${d.annee}`);
+  const show=r=>compareAll||(r===regP);
+
+  const cfDS=[], enrDS=[], pvDS=[];
+  // Utilise RK directement — garantit l'alignement avec SIM
+  const REGIME_LIST=[
+    {rkey:'sciIs',   ck:'sci',   col:'#C8621A'},
+    {rkey:'lmnpReel',ck:'lmnpR', col:'#1A5FA0'},
+    {rkey:'lmnpBIC', ck:'lmnpB', col:'#6B3FA0'},
+    {rkey:'nu',      ck:'nu',    col:'#2D7D46'},
+    {rkey:'nuMF',    ck:'nuMF',  col:'#C0392B'},
+    {rkey:'holding', ck:'hold',  col:'#0E7490'},
+  ];
+  for(const {rkey,ck,col} of REGIME_LIST){
+    if(!show(rkey)) continue;
+    const k=RK[rkey];
+    // CF mensuel — flat tax si case cochée (SCI IS uniquement)
+    const _ftChart = g('flatTax')?.checked;
+    const cfData = SIM.map(d =>
+      (_ftChart && rkey==='sciIs') ? R((d.cfSciNetPerso||0)/12, 0) : R((d[k.cf]||0)/12, 0)
+    );
+    cfDS.push({label:CLABELS[rkey],data:cfData,borderColor:col,backgroundColor:col+'22',tension:.4,fill:false,pointRadius:2});
+    // Enrichissement cumulé hors PV = tréso nette + cap cumulé
+    // Pour SCI IS avec flat tax : on recalcule le cumulatif depuis cfSciNetPerso
+    let capCum=0;
+    let _cumFtSci=0; // cumul CF net perso SCI IS (avec flat tax)
+    const enrData=SIM.map(d=>{
+      capCum+=d.capA;
+      if(_ftChart && rkey==='sciIs'){
+        _cumFtSci+=(d.cfSciNetPerso||0);
+        return R(_cumFtSci+capCum,0);
+      }
+      return R((d[k.cum]||0)+capCum,0);
+    });
+    enrDS.push({label:CLABELS[rkey],data:enrData,borderColor:col,tension:.4,fill:false,pointRadius:2});
+
+    // Enrichissement APRÈS VENTE (net impôt PV + flat tax si applicable)
+    capCum=0;
+    let _cumFtSci2=0;
+    const pvData=SIM.map(d=>{
+      capCum+=d.capA;
+      let enrC;
+      if(_ftChart && rkey==='sciIs'){
+        _cumFtSci2+=(d.cfSciNetPerso||0);
+        enrC=_cumFtSci2+capCum;
+      } else {
+        enrC=(d[k.cum]||0)+capCum;
+      }
+      const pvNette=Math.max(0,d[k.pv]||0)-(d[k.ipv]||0);
+      return R(enrC+Math.max(0,pvNette),0);
+    });
+    pvDS.push({label:CLABELS[rkey],data:pvData,borderColor:col,tension:.4,fill:false,pointRadius:2,borderWidth:2.5});
+  }
+
+  if(cCF) cCF.destroy();
+  cCF=new Chart(g('chartCF'),{type:'line',data:{labels,datasets:cfDS},options:chartOpts()});
+
+  if(cEnr) cEnr.destroy();
+  cEnr=new Chart(g('chartEnrich'),{type:'line',data:{labels,datasets:enrDS},options:chartOpts()});
+
+  // Graphique PV
+  if(cPV) cPV.destroy();
+  cPV=new Chart(g('chartPV'),{type:'line',data:{labels,datasets:pvDS},options:{
+    ...chartOpts(),
+    plugins:{
+      ...chartOpts().plugins,
+      tooltip:{callbacks:{
+        label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.raw)}`,
+        title:ctx=>`${ctx[0].label} — Enrichissement si vente à cette date`
+      }},
+      annotation:undefined
+    }
+  }});
+
+  // Légende PV
+  g('pvLegend').innerHTML=pvDS.map(ds=>`<div class="pv-legend-item"><div class="pv-dot" style="background:${ds.borderColor}"></div><span>${ds.label}</span></div>`).join('');
+
+  // CRÉDIT
+  const cLabels=[];let capC2=0;
+  const crdArr=CREDIT.filter((_,i)=>i%12===11).map(d=>R(d.crd,0));
+  const capCArr=CREDIT.filter((_,i)=>i%12===11).map((_,ai)=>{
+    for(let m=ai*12;m<(ai+1)*12&&m<CREDIT.length;m++) capC2+=CREDIT[m].capM;
+    return R(capC2,0);
+  });
+  CREDIT.filter((_,i)=>i%12===11).forEach((_,i)=>cLabels.push(`An ${i+1}`));
+  if(cCred) cCred.destroy();
+  cCred=new Chart(g('chartCredit'),{type:'bar',data:{labels:cLabels,datasets:[
+    {label:'Capital restant dû',data:crdArr,backgroundColor:'#E0782080',borderColor:'#E07820',borderWidth:1},
+    {label:'Capital remboursé cumulé',data:capCArr,backgroundColor:'#2D7D4680',borderColor:'#2D7D46',borderWidth:1}
+  ]},options:chartOpts()});
+
+  // RÉPARTITION
+  const regP2=g('regimeP')?.value||'sciIs';
+  const k2=RK[regP2];
+  const lM=gv('loyerA')/12;
+  const cM=SIM[0]?SIM[0].chgA/12:0;
+  const mM=mensalit;
+  const iM=SIM[1]?SIM[1][k2.impot]/12:0;
+  const cfM2=lM-cM-mM-iM;
+  if(cRep) cRep.destroy();
+  cRep=new Chart(g('chartRep'),{type:'doughnut',data:{
+    labels:['Charges','Mensualité crédit','Impôts','Cash-flow net'],
+    datasets:[{data:[R(cM,0),R(mM,0),R(Math.max(0,iM),0),R(Math.max(0,cfM2),0)],
+    backgroundColor:['#E07820','#1A5FA0','#C0392B','#2D7D46'],borderWidth:2,borderColor:'#FAF7F2'}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{
+    legend:{position:'bottom',labels:{font:{family:'Sora',size:10},padding:10,boxWidth:11}},
+    tooltip:{callbacks:{label:ctx=>` ${fmt(ctx.raw)}`}}
+  }}});
+}
+
+// ═══════════════════════ TABLEAU DÉTAILLÉ ═══════════════════════
+function renderDetail(){
+  const k=RK[detailRegime]||RK.sciIs;
+  let html='',capCum=0,enrCum=0;
+  SIM.forEach(d=>{
+    capCum+=d.capA; enrCum+=d[k.enr];
+    const _ftOn = g('flatTax')?.checked;
+    const cf = (_ftOn && detailRegime==='sciIs')
+      ? (d.cfSciNetPerso||0) / 12
+      : (d[k.cf]||0) / 12;
+    const _impFT = (_ftOn && detailRegime==='sciIs') ? (d.impFlatTaxSci||0) / 12 : 0;
+    const pvNette=Math.max(0,d[k.pv]||0)-(d[k.ipv]||0);
+    const eVente=enrCum+(capCum-d.capA)+Math.max(0,pvNette); // approximation
+    html+=`<tr>
+      <td>${d.annee}</td>
+      <td>${fmt(d.mensA/12)}</td><td>${fmt(d.loyer)}</td><td class="v-neg">${fmt(d.chgA)}</td>
+      <td class="v-neg">${fmt(d.interets)}</td><td>${fmt(d.amA)}</td>
+      <td class="${(d[k.impot]>0?1:-1)>=0?'v-pos':'v-neg'}">${fmt(d[k.impot]>0?(detailRegime==='sciIs'||detailRegime==='holding'?d.resSciPos:detailRegime==='lmnpReel'?d.resLRPos:d.resNuPos):0)}</td>
+      <td class="v-neg">${fmt(d[k.impot])}</td>
+      <td class="${cf>=0?'v-pos':'v-neg'}">${fmt(cf)}</td>
+      <td class="${d[k.enr]>=0?'v-pos':'v-neg'}">${fmt(d[k.enr])}</td>
+      <td>${fmt(enrCum)}</td>
+      <td class="v-pos">${fmt(d.capA)}</td>
+      <td>${fmt(d.crdA)}</td><td>${fmt(d.vnc)}</td>
+      <td>${fmt(d[k.pv]||0)}</td>
+      <td class="v-neg">${fmt(d[k.ipv]||0)}</td>
+      <td class="${(d[k.cum]+capCum+Math.max(0,pvNette))>=0?'v-pos':'v-neg'}">${fmt(d[k.cum]+capCum+Math.max(0,pvNette))}</td>
+    </tr>`;
+  });
+  g('detailBody').innerHTML=html;
+}
+
+// ═══════════════════════ URL PARAMS ═══════════════════════
+const FIELDS=['prix','fa','pfa','notaire','dureeAmorFA','ratioTerrain','dureeAmorBien','superficie','meubles',
+  'travaux','DAtravaux','montantToiture','DAToiture','montantElec','DAElec',
+  'montantEtancheite','DAEtancheite','montantInterieur','DAInterieur',
+  'prixRevente','revaloBien','loyerM','loyerA','augmentLoyer','vacance','difLoyer',
+  'copro','pno','tf','cfe','compta','gestion','fraisBanque','divers',
+  'apport','duree','taux','tauxAss','diff','diffType','fraisDoss','caution',
+  'tmi','regimeP','tauxISHolding'];
+const CHECKS=['crl','compareAll','flatTax'];
+
+function updateURL(){
+  const p=new URLSearchParams();
+  FIELDS.forEach(id=>{const el=g(id);if(el)p.set(id,el.value);});
+  CHECKS.forEach(id=>{const el=g(id);if(el)p.set(id,el.checked?'1':'0');});
+  g('shareURL').textContent=location.origin+location.pathname+'?'+p.toString();
+}
+function copyShareURL(){
+  const p=new URLSearchParams();
+  FIELDS.forEach(id=>{const el=g(id);if(el)p.set(id,el.value);});
+  CHECKS.forEach(id=>{const el=g(id);if(el)p.set(id,el.checked?'1':'0');});
+  const url=location.origin+location.pathname+'?'+p.toString();
+  navigator.clipboard.writeText(url).then(()=>{
+    g('shareBar').style.display='flex';g('shareURL').textContent=url;
+    g('btnShare').textContent='✅ Copié !';
+    setTimeout(()=>g('btnShare').textContent='🔗 Partager',2500);
+  });
+}
+function loadFromURL(){
+  const p=new URLSearchParams(location.search);
+  if(!p.has('prix')) return;
+  FIELDS.forEach(id=>{const v=p.get(id);const el=g(id);if(v!==null&&el)el.value=v;});
+  CHECKS.forEach(id=>{const v=p.get(id);const el=g(id);if(v!==null&&el)el.checked=v==='1';});
+  g('shareBar').style.display='flex';g('shareURL').textContent=location.href;
+}
+function resetForm(){if(!confirm('Réinitialiser ?'))return;location.href=location.pathname;}
+
+window.addEventListener('load',()=>{
+  loadFromURL();
+  calcul('fa');
+  setTimeout(()=>{const l=g('loader');l.style.opacity='0';setTimeout(()=>l.style.display='none',300);},350);
+});
+</script>
+</body>
+</html>
